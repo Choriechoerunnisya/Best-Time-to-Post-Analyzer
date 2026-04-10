@@ -1,0 +1,282 @@
+{
+  "name": "Best Time to Post Analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Ambil hasil analisis dari input sebelumnya\nconst items = $input.all();\nif (!items || items.length === 0) {\nreturn [{ json: { message: '❌ Tidak ada data untuk dikirim' } }];\n}\n// Ambil top 5 jam terbaik\nconst top5 = items.slice(0, 5);\nconst totalData = items[0].json.totalDataDianalisis || 'N/A';\nconst tanggalAnalisis = items[0].json.tanggalAnalisis || new Date().toLocaleString('id-ID');\n// Format pesan Telegram dengan emoji dan formatting\nlet message = `📊 *HASIL ANALISIS WAKTU POSTING TERBAIK*\\n`;\nmessage += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n\\n`;\nmessage += `🏆 *TOP 5 JAM TERBAIK:*\\n\\n`;\ntop5.forEach((item, index) => {\nconst data = item.json;\nconst medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;\nmessage += `${medal} *JAM ${data.jam}*\\n`;\nmessage += ` 📈 Avg Engagement: *${data.avgEngagement}*\\n`;\nmessage += ` ❤️ Avg Likes: ${data.avgLikes}\\n`;\nmessage += ` 💬 Avg Comments: ${data.avgComments}\\n`;\nmessage += ` 🔄 Avg Shares: ${data.avgShares}\\n`;\nmessage += ` 📱 Platform: ${data.platformTerbanyak}\\n`;\nmessage += ` 📊 Total Post: ${data.jumlahPost} post\\n`;\nmessage += ` ${data.rekomendasi}\\n\\n`;\n});\nmessage += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\\n`;\nmessage += `💡 *REKOMENDASI:*\\n`;\nmessage += `Posting pada jam *${top5[0].json.jam}* memberikan engagement tertinggi\ndengan rata-rata *${top5[0].json.avgEngagement}* engagement!\\n\\n`;\nmessage += `📅 Analisis: ${tanggalAnalisis}\\n`;\nmessage += `📝 Total data: ${totalData} post\\n\\n`;\nmessage += `_Gunakan insight ini untuk optimasi strategi posting Anda!_ 🚀`;\nreturn [{ json: {\n\nchatId: '', // Akan diisi dari credential atau parameter\nmessage: message,\nparseMode: 'Markdown'\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "791b70ae-59ab-4073-ae5e-a418fd6bfe60",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "chatId": "5974394893",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "d738d639-49ba-464c-a235-f6f3a59e07f2",
+      "name": "Send a text message",
+      "webhookId": "5843fef8-52a4-4c10-9daf-7a56cb3f7fee",
+      "credentials": {
+        "telegramApi": {
+          "id": "MpYtYZLx2aJSwj2I",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f3c5a5c8-57be-4466-b370-c01be850417b",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA",
+          "mode": "list",
+          "cachedResultName": "Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "58717ca1-8d61-4aef-973c-8e0075f02b0f",
+      "name": "Baca Data Posting",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NgLuk6oFUqrNPfnJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Ambil semua data dari node sebelumnya\nconst items = $input.all();\n\n// 2. Validasi data agar tidak error jika kosong\nif (!items || items.length === 0) {\n    return [];\n}\n\n// 3. Objek untuk menyimpan akumulasi data per jam\nconst hourlyStats = {};\n\n// 4. Proses perhitungan\nitems.forEach(item => {\n    const data = item.json;\n    const jamRaw = data['Jam Posting'];\n    \n    // Pastikan jam ada nilainya\n    if (jamRaw !== undefined && jamRaw !== null) {\n        // Ambil angka jam saja jika formatnya \"09:00\"\n        const jam = jamRaw.toString().split(':')[0]; \n        \n        // Ambil metrik (Likes, Comments, Shares)\n        const likes = parseInt(data['Likes']) || 0;\n        const comments = parseInt(data['Comments']) || 0;\n        const shares = parseInt(data['Shares']) || 0;\n        \n        // Rumus Engagement Score: Likes + (Comments * 2) + (Shares * 3)\n        const score = likes + (comments * 2) + (shares * 3);\n\n        if (!hourlyStats[jam]) {\n            hourlyStats[jam] = { \n                jam: jam.padStart(2, '0') + \":00\", \n                totalScore: 0, \n                count: 0 \n            };\n        }\n        \n        hourlyStats[jam].totalScore += score;\n        hourlyStats[jam].count += 1;\n    }\n});\n\n// 5. Hitung rata-rata dan ubah ke format array n8n\nconst result = Object.values(hourlyStats).map(h => {\n    return {\n        json: {\n            jam: h.jam,\n            rata_rata_skor: Math.round(h.totalScore / h.count)\n        }\n    };\n});\n\n// 6. Urutkan dari skor tertinggi dan ambil Top 10\nreturn result.sort((a, b) => b.json.rata_rata_skor - a.json.rata_rata_skor).slice(0, 10);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "cc12c875-ad72-4a0f-8b80-1f63822b1de7",
+      "name": "Analisis Waktu Terbaik"
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA",
+          "mode": "list",
+          "cachedResultName": "Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit#gid=0"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        0
+      ],
+      "id": "18caa251-6f27-4c3b-8fb3-363cc90f88c3",
+      "name": "Hapus Hasil Lama",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NgLuk6oFUqrNPfnJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA",
+          "mode": "list",
+          "cachedResultName": "Best Time to Post Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ySeV0QgUOno1TCB6edkvgh8fkApr5Zz1b2AlxRDQtoA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jam": "15:00",
+            "rata_rata_skor": "464"
+          },
+          "matchingColumns": [
+            "rata_rata_skor"
+          ],
+          "schema": [
+            {
+              "id": "jam",
+              "displayName": "jam",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rata_rata_skor",
+              "displayName": "rata_rata_skor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "7e2b1b16-ca16-4b4d-9a13-a29f87c1c471",
+      "name": "Hasil Tulis Analisis",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NgLuk6oFUqrNPfnJ",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Baca Data Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baca Data Posting": {
+      "main": [
+        [
+          {
+            "node": "Analisis Waktu Terbaik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisis Waktu Terbaik": {
+      "main": [
+        [
+          {
+            "node": "Hapus Hasil Lama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hapus Hasil Lama": {
+      "main": [
+        [
+          {
+            "node": "Hasil Tulis Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hasil Tulis Analisis": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "acd7da8a-8e30-477a-a55c-54c9e90585cb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5a888fa73ba6bdd3426920903302cfbad5ce276fe7e54816946c0719edeb6821"
+  },
+  "id": "lao2kHMC8g1RxS7W",
+  "tags": []
+}
